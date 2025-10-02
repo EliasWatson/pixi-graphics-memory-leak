@@ -1,45 +1,52 @@
 import "./style.css";
-import { Application, Assets, Container, Sprite } from "pixi.js";
+import { Application, Graphics } from "pixi.js";
+
+function updateTimeCounter() {
+  const element = document.querySelector("#time-counter");
+  if (!element) return;
+
+  const timeString = (performance.now() / 1000).toLocaleString(undefined, {
+    maximumFractionDigits: 0,
+  });
+  element.textContent = `${timeString} Seconds`;
+}
+
+function updateUpdateCounter(updates: number) {
+  const element = document.querySelector("#update-counter");
+  if (!element) return;
+
+  const updatesString = updates.toLocaleString();
+  element.textContent = `${updatesString} Updates`;
+}
 
 (async () => {
-  // Create a new application
+  setInterval(updateTimeCounter, 1000);
+
   const app = new Application();
-
-  // Initialize the application
-  await app.init({ background: "#1099bb", resizeTo: window });
-
-  // Append the application canvas to the document body
+  await app.init({ resizeTo: window });
   document.body.appendChild(app.canvas);
 
-  // Create and add a container to the stage
-  const container = new Container();
+  const g = new Graphics();
+  app.stage.addChild(g);
 
-  app.stage.addChild(container);
+  let updates = 0;
+  app.ticker.add(() => {
+    const time = performance.now() / 10;
+    const height = app.renderer.height;
+    const scale = 25;
 
-  // Load the bunny texture
-  const texture = await Assets.load("https://pixijs.com/assets/bunny.png");
+    g.clear();
 
-  // Create a 5x5 grid of bunnies in the container
-  for (let i = 0; i < 25; i++) {
-    const bunny = new Sprite(texture);
+    for (let i = 0; i < 40000; i++) {
+      const x = i * scale - time;
+      g.moveTo(x, 0);
+      g.lineTo(x, height);
+      g.stroke({ color: "#ff0000" });
+    }
 
-    bunny.x = (i % 5) * 40;
-    bunny.y = Math.floor(i / 5) * 40;
-    container.addChild(bunny);
-  }
-
-  // Move the container to the center
-  container.x = app.screen.width / 2;
-  container.y = app.screen.height / 2;
-
-  // Center the bunny sprites in local container coordinates
-  container.pivot.x = container.width / 2;
-  container.pivot.y = container.height / 2;
-
-  // Listen for animate update
-  app.ticker.add((time) => {
-    // Continuously rotate the container!
-    // * use delta to create frame-independent transform *
-    container.rotation -= 0.01 * time.deltaTime;
+    updates++;
+    if (updates % 10 === 0) {
+      updateUpdateCounter(updates);
+    }
   });
 })();
